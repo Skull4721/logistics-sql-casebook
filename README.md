@@ -324,6 +324,36 @@ $env:TEST_DATABASE_URL = "postgresql://casebook:casebook@localhost:5432/logistic
 
 The schema uses `btree_gist` for the exclusion constraint. It ships with the standard installers and the Docker image, and the build runs `CREATE EXTENSION IF NOT EXISTS btree_gist`. That needs a role allowed to create extensions, which is the database owner on PostgreSQL 13+, since btree_gist is a trusted extension.
 
+## Tech stack
+
+| Area | Tools |
+|---|---|
+| Database | PostgreSQL |
+| Language | SQL, Python 3.11+ (psycopg 3) |
+| Data | Synthetic trucking data generator |
+| Performance | EXPLAIN ANALYZE comparisons with and without indexes |
+| Tooling | Docker Compose, Makefile, PowerShell helper |
+| Quality | pytest (query results checked against the generator's known data), Ruff |
+| CI | GitHub Actions with a real PostgreSQL service |
+
+## Project layout
+
+```text
+sql/schema.sql              Database schema
+sql/queries/                The answered business questions, one SQL file each
+sql/indexes.sql, sql/perf/  Indexes and performance experiments
+casebook/                   Python tooling: data generator, query runner, performance reports
+docs/performance/           Saved query plans and timings
+tests/                      pytest suite that checks query results against the generated data
+```
+
+## What CI checks
+
+Every push and pull request runs [GitHub Actions](.github/workflows/ci.yml):
+
+- **Lint**: ruff; sqlfluff (postgres dialect)
+- **Test**: pytest (builds the database from the seeded generator, runs every query); CLI smoke test
+
 ## Design decisions and trade-offs
 
 - **SQL in plain `.sql` files, not Python strings.** A reviewer can open a file and read it, and any client can run it. Python only discovers, runs and tests the files.
