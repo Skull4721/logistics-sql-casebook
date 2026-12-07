@@ -1,0 +1,45 @@
+Sort  (cost=61426.56..61426.70 rows=56 width=204) (actual time=351.871..351.875 rows=3 loops=1)
+  Sort Key: (GROUPING((CASE WHEN (ch.new_rate > ch.old_rate) THEN 'increase'::text ELSE 'decrease'::text END))), (COALESCE((CASE WHEN (ch.new_rate > ch.old_rate) THEN 'increase'::text ELSE 'decrease'::text END), 'all changes'::text))
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=134910
+  ->  MixedAggregate  (cost=1188.56..61424.93 rows=56 width=204) (actual time=351.853..351.861 rows=3 loops=1)
+        Hash Key: (CASE WHEN (ch.new_rate > ch.old_rate) THEN 'increase'::text ELSE 'decrease'::text END)
+        Group Key: ()
+        Batches: 1  Memory Usage: 24kB
+        Buffers: shared hit=134910
+        ->  Nested Loop  (cost=1188.56..61421.85 rows=56 width=80) (actual time=4.147..351.537 rows=99 loops=1)
+              Buffers: shared hit=134910
+              ->  Subquery Scan on ch  (cost=31.85..52.69 rows=56 width=72) (actual time=0.111..8.522 rows=217 loops=1)
+                    Filter: ((ch.old_rate IS NOT NULL) AND ((ch.change_date - 90) >= '2024-01-01'::date) AND ((ch.change_date + 90) <= '2025-12-31'::date))
+                    Rows Removed by Filter: 290
+                    Buffers: shared hit=4
+                    ->  WindowAgg  (cost=31.85..41.99 rows=507 width=46) (actual time=0.105..7.741 rows=507 loops=1)
+                          Buffers: shared hit=4
+                          ->  Sort  (cost=31.85..33.12 rows=507 width=14) (actual time=0.101..0.285 rows=507 loops=1)
+                                Sort Key: customer_rate_history.customer_id, customer_rate_history.valid_from
+                                Sort Method: quicksort  Memory: 44kB
+                                Buffers: shared hit=4
+                                ->  Seq Scan on customer_rate_history  (cost=0.00..9.07 rows=507 width=14) (actual time=0.006..0.051 rows=507 loops=1)
+                                      Buffers: shared hit=4
+              ->  Memoize  (cost=1156.71..1156.72 rows=1 width=16) (actual time=1.579..1.579 rows=0 loops=217)
+                    Cache Key: ch.change_date, ch.change_date, ch.change_date, ch.change_date, ch.customer_id
+                    Cache Mode: binary
+                    Hits: 0  Misses: 217  Evictions: 0  Overflows: 0  Memory Usage: 23kB
+                    Buffers: shared hit=134906
+                    ->  Aggregate  (cost=1156.70..1156.71 rows=1 width=16) (actual time=1.576..1.576 rows=0 loops=217)
+                          Filter: (count(*) FILTER (WHERE ((s.appointment_at >= (ch.change_date - 90)) AND (s.appointment_at < ch.change_date))) >= 5)
+                          Rows Removed by Filter: 1
+                          Buffers: shared hit=134906
+                          ->  Nested Loop  (cost=0.29..1155.26 rows=72 width=8) (actual time=0.264..1.563 rows=93 loops=217)
+                                Buffers: shared hit=134906
+                                ->  Seq Scan on loads l  (cost=0.00..640.94 rows=72 width=4) (actual time=0.256..1.401 rows=93 loops=217)
+                                      Filter: ((customer_id = ch.customer_id) AND (status = 'delivered'::text))
+                                      Rows Removed by Filter: 19703
+                                      Buffers: shared hit=74648
+                                ->  Index Scan using stops_load_id_stop_sequence_key on stops s  (cost=0.29..7.14 rows=1 width=12) (actual time=0.001..0.001 rows=1 loops=20086)
+                                      Index Cond: ((load_id = l.load_id) AND (stop_sequence = 1))
+                                      Buffers: shared hit=60258
+Planning:
+  Buffers: shared hit=25
+Planning Time: 0.443 ms
+Execution Time: 352.000 ms

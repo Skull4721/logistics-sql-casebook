@@ -1,0 +1,72 @@
+GroupAggregate  (cost=4407.59..5241290.89 rows=90 width=44) (actual time=1321.517..40680.682 rows=82 loops=1)
+  Group Key: l.driver_id
+  Buffers: shared hit=7081332
+  ->  Sort  (cost=4407.59..4416.66 rows=3630 width=12) (actual time=677.808..689.168 rows=11033 loops=1)
+        Sort Key: l.driver_id
+        Sort Method: quicksort  Memory: 815kB
+        Buffers: shared hit=1600
+        ->  Hash Semi Join  (cost=3462.84..4192.95 rows=3630 width=12) (actual time=618.122..675.869 rows=11033 loops=1)
+              Hash Cond: (l.driver_id = l3.driver_id)
+              Join Filter: (s3.appointment_at < s.appointment_at)
+              Rows Removed by Join Filter: 840142
+              Buffers: shared hit=1600
+              ->  Hash Join  (cost=1344.25..1986.69 rows=11102 width=12) (actual time=581.492..586.513 rows=11057 loops=1)
+                    Hash Cond: (l.load_id = s.load_id)
+                    Buffers: shared hit=800
+                    ->  Seq Scan on loads l  (cost=0.00..591.45 rows=19419 width=8) (actual time=567.394..570.717 rows=19419 loops=1)
+                          Filter: (status = 'delivered'::text)
+                          Rows Removed by Filter: 377
+                          Buffers: shared hit=344
+                    ->  Hash  (cost=1202.78..1202.78 rows=11318 width=12) (actual time=10.453..10.454 rows=11289 loops=1)
+                          Buckets: 16384  Batches: 1  Memory Usage: 614kB
+                          Buffers: shared hit=456
+                          ->  Seq Scan on stops s  (cost=0.00..1202.78 rows=11318 width=12) (actual time=1.184..3.986 rows=11289 loops=1)
+                                Filter: ((appointment_at >= '2025-01-01'::date) AND (appointment_at < '2026-01-01'::date) AND (stop_sequence = 1))
+                                Rows Removed by Filter: 31384
+                                Buffers: shared hit=456
+              ->  Hash  (cost=1875.62..1875.62 rows=19437 width=12) (actual time=36.502..36.506 rows=19419 loops=1)
+                    Buckets: 32768  Batches: 1  Memory Usage: 1167kB
+                    Buffers: shared hit=800
+                    ->  Hash Join  (cost=834.19..1875.62 rows=19437 width=12) (actual time=12.102..28.803 rows=19419 loops=1)
+                          Hash Cond: (s3.load_id = l3.load_id)
+                          Buffers: shared hit=800
+                          ->  Seq Scan on stops s3  (cost=0.00..989.41 rows=19814 width=12) (actual time=0.015..5.623 rows=19796 loops=1)
+                                Filter: (stop_sequence = 1)
+                                Rows Removed by Filter: 22877
+                                Buffers: shared hit=456
+                          ->  Hash  (cost=591.45..591.45 rows=19419 width=8) (actual time=12.016..12.018 rows=19419 loops=1)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1015kB
+                                Buffers: shared hit=344
+                                ->  Seq Scan on loads l3  (cost=0.00..591.45 rows=19419 width=8) (actual time=0.009..3.388 rows=19419 loops=1)
+                                      Filter: (status = 'delivered'::text)
+                                      Rows Removed by Filter: 377
+                                      Buffers: shared hit=344
+  SubPlan 1
+    ->  Aggregate  (cost=1442.64..1442.65 rows=1 width=8) (actual time=3.613..3.613 rows=1 loops=11033)
+          Buffers: shared hit=7079732
+          ->  Hash Join  (cost=329.03..1442.46 rows=71 width=8) (actual time=0.793..3.593 rows=186 loops=11033)
+                Hash Cond: (s2.load_id = l2.load_id)
+                Buffers: shared hit=7079732
+                ->  Seq Scan on stops s2  (cost=0.00..1096.10 rows=6605 width=12) (actual time=0.002..2.303 rows=14153 loops=11033)
+                      Filter: ((appointment_at < s.appointment_at) AND (stop_sequence = 1))
+                      Rows Removed by Filter: 28520
+                      Buffers: shared hit=5031048
+                ->  Hash  (cost=326.38..326.38 rows=212 width=4) (actual time=0.230..0.230 rows=262 loops=11033)
+                      Buckets: 1024  Batches: 1  Memory Usage: 20kB
+                      Buffers: shared hit=2048684
+                      ->  Bitmap Heap Scan on loads l2  (cost=5.96..326.38 rows=212 width=4) (actual time=0.039..0.195 rows=262 loops=11033)
+                            Recheck Cond: (driver_id = l.driver_id)
+                            Filter: (status = 'delivered'::text)
+                            Heap Blocks: exact=2025127
+                            Buffers: shared hit=2048684
+                            ->  Bitmap Index Scan on loads_driver_id_idx  (cost=0.00..5.91 rows=216 width=0) (actual time=0.019..0.019 rows=262 loops=11033)
+                                  Index Cond: (driver_id = l.driver_id)
+                                  Buffers: shared hit=23557
+Planning:
+  Buffers: shared hit=45
+Planning Time: 0.533 ms
+JIT:
+  Functions: 65
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 2.704 ms, Inlining 18.024 ms, Optimization 260.129 ms, Emission 289.457 ms, Total 570.316 ms
+Execution Time: 40683.768 ms

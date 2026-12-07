@@ -1,0 +1,31 @@
+GroupAggregate  (cost=3260.17..4107.52 rows=90 width=44) (actual time=16.854..31.030 rows=82 loops=1)
+  Group Key: pickups.driver_id
+  Buffers: shared hit=806
+  ->  Subquery Scan on pickups  (cost=3260.17..3940.47 rows=11047 width=20) (actual time=16.684..28.085 rows=11033 loops=1)
+        Filter: ((pickups.previous_pickup IS NOT NULL) AND (pickups.appointment_at >= '2025-01-01'::date) AND (pickups.appointment_at < '2026-01-01'::date))
+        Rows Removed by Filter: 8386
+        Buffers: shared hit=806
+        ->  WindowAgg  (cost=3260.17..3648.91 rows=19437 width=20) (actual time=16.588..26.673 rows=19419 loops=1)
+              Buffers: shared hit=806
+              ->  Sort  (cost=3260.17..3308.76 rows=19437 width=12) (actual time=16.576..18.051 rows=19419 loops=1)
+                    Sort Key: l.driver_id, s.appointment_at
+                    Sort Method: quicksort  Memory: 1527kB
+                    Buffers: shared hit=806
+                    ->  Hash Join  (cost=834.19..1875.62 rows=19437 width=12) (actual time=4.244..10.543 rows=19419 loops=1)
+                          Hash Cond: (s.load_id = l.load_id)
+                          Buffers: shared hit=800
+                          ->  Seq Scan on stops s  (cost=0.00..989.41 rows=19814 width=12) (actual time=0.006..2.732 rows=19796 loops=1)
+                                Filter: (stop_sequence = 1)
+                                Rows Removed by Filter: 22877
+                                Buffers: shared hit=456
+                          ->  Hash  (cost=591.45..591.45 rows=19419 width=8) (actual time=4.204..4.206 rows=19419 loops=1)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1015kB
+                                Buffers: shared hit=344
+                                ->  Seq Scan on loads l  (cost=0.00..591.45 rows=19419 width=8) (actual time=0.003..2.322 rows=19419 loops=1)
+                                      Filter: (status = 'delivered'::text)
+                                      Rows Removed by Filter: 377
+                                      Buffers: shared hit=344
+Planning:
+  Buffers: shared hit=328
+Planning Time: 0.674 ms
+Execution Time: 31.104 ms

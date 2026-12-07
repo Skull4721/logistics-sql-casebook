@@ -1,0 +1,50 @@
+Sort  (cost=37251.33..37251.47 rows=56 width=204) (actual time=44.404..44.407 rows=3 loops=1)
+  Sort Key: (GROUPING((CASE WHEN (ch.new_rate > ch.old_rate) THEN 'increase'::text ELSE 'decrease'::text END))), (COALESCE((CASE WHEN (ch.new_rate > ch.old_rate) THEN 'increase'::text ELSE 'decrease'::text END), 'all changes'::text))
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=71154
+  ->  MixedAggregate  (cost=732.88..37249.70 rows=56 width=204) (actual time=44.387..44.394 rows=3 loops=1)
+        Hash Key: (CASE WHEN (ch.new_rate > ch.old_rate) THEN 'increase'::text ELSE 'decrease'::text END)
+        Group Key: ()
+        Batches: 1  Memory Usage: 24kB
+        Buffers: shared hit=71154
+        ->  Nested Loop  (cost=732.88..37246.62 rows=56 width=80) (actual time=1.433..44.274 rows=99 loops=1)
+              Buffers: shared hit=71154
+              ->  Subquery Scan on ch  (cost=31.85..52.69 rows=56 width=72) (actual time=0.114..0.797 rows=217 loops=1)
+                    Filter: ((ch.old_rate IS NOT NULL) AND ((ch.change_date - 90) >= '2024-01-01'::date) AND ((ch.change_date + 90) <= '2025-12-31'::date))
+                    Rows Removed by Filter: 290
+                    Buffers: shared hit=4
+                    ->  WindowAgg  (cost=31.85..41.99 rows=507 width=46) (actual time=0.108..0.542 rows=507 loops=1)
+                          Buffers: shared hit=4
+                          ->  Sort  (cost=31.85..33.12 rows=507 width=14) (actual time=0.103..0.163 rows=507 loops=1)
+                                Sort Key: customer_rate_history.customer_id, customer_rate_history.valid_from
+                                Sort Method: quicksort  Memory: 44kB
+                                Buffers: shared hit=4
+                                ->  Seq Scan on customer_rate_history  (cost=0.00..9.07 rows=507 width=14) (actual time=0.006..0.054 rows=507 loops=1)
+                                      Buffers: shared hit=4
+              ->  Memoize  (cost=701.03..701.05 rows=1 width=16) (actual time=0.200..0.200 rows=0 loops=217)
+                    Cache Key: ch.change_date, ch.change_date, ch.change_date, ch.change_date, ch.customer_id
+                    Cache Mode: binary
+                    Hits: 0  Misses: 217  Evictions: 0  Overflows: 0  Memory Usage: 23kB
+                    Buffers: shared hit=71150
+                    ->  Aggregate  (cost=701.02..701.04 rows=1 width=16) (actual time=0.199..0.199 rows=0 loops=217)
+                          Filter: (count(*) FILTER (WHERE ((s.appointment_at >= (ch.change_date - 90)) AND (s.appointment_at < ch.change_date))) >= 5)
+                          Rows Removed by Filter: 1
+                          Buffers: shared hit=71150
+                          ->  Nested Loop  (cost=5.15..699.58 rows=72 width=8) (actual time=0.012..0.189 rows=93 loops=217)
+                                Buffers: shared hit=71150
+                                ->  Bitmap Heap Scan on loads l  (cost=4.86..185.26 rows=72 width=4) (actual time=0.009..0.048 rows=93 loops=217)
+                                      Recheck Cond: (customer_id = ch.customer_id)
+                                      Filter: (status = 'delivered'::text)
+                                      Rows Removed by Filter: 2
+                                      Heap Blocks: exact=10452
+                                      Buffers: shared hit=10892
+                                      ->  Bitmap Index Scan on loads_customer_id_idx  (cost=0.00..4.84 rows=74 width=0) (actual time=0.004..0.004 rows=94 loops=217)
+                                            Index Cond: (customer_id = ch.customer_id)
+                                            Buffers: shared hit=440
+                                ->  Index Scan using stops_load_id_stop_sequence_key on stops s  (cost=0.29..7.14 rows=1 width=12) (actual time=0.001..0.001 rows=1 loops=20086)
+                                      Index Cond: ((load_id = l.load_id) AND (stop_sequence = 1))
+                                      Buffers: shared hit=60258
+Planning:
+  Buffers: shared hit=37
+Planning Time: 0.615 ms
+Execution Time: 44.490 ms
