@@ -4,15 +4,15 @@ A PostgreSQL database for a fictional 90-truck carrier, with 33 business questio
 
 [![CI](https://github.com/Skull4721/logistics-sql-casebook/actions/workflows/ci.yml/badge.svg)](https://github.com/Skull4721/logistics-sql-casebook/actions/workflows/ci.yml)
 
-Data analyst and analytics engineer interviews are mostly SQL. This repo is the "show me" part. It has:
+The repository includes:
 
 - **A trucking schema** with 14 tables, plus keys, check constraints, an exclusion constraint and indexes.
-- **A seeded generator** that makes two years of data (about 195,000 rows; generating and loading took under 15 seconds in the sandbox). The mess is planted on purpose and recorded.
+- **A seeded generator** that makes two years of data (about 195,000 rows; generating and loading took under 15 seconds in the sandbox). Data-quality anomalies are seeded and documented.
 - **33 query files.** Each one opens with a header: the business question, why it matters, the technique and the assumptions.
 - **71 pytest tests** that run on a real Postgres. They build the database, run every query and check each result. The check is either an independent pandas calculation or an invariant (totals that reconcile, percentages in range, counts that match the planted defects).
 - **A performance case study** with real `EXPLAIN (ANALYZE, BUFFERS)` timings from before and after the fix.
 
-I drove trucks for a living before moving into IT, so the questions are the ones a dispatcher, fleet manager or carrier controller asks: deadhead, detention, on-time %, fuel card fraud, slow-paying shippers, billing at last year's rate.
+The queries cover dispatch, fleet management and accounting topics, including deadhead, detention, on-time delivery, fuel transactions, receivables and historical billing rates.
 
 ## Contents
 
@@ -26,7 +26,7 @@ I drove trucks for a living before moving into IT, so the questions are the ones
 - [Running on Windows](#running-on-windows)
 - [Design decisions and trade-offs](#design-decisions-and-trade-offs)
 - [Limitations](#limitations)
-- [Ideas for later](#ideas-for-later)
+- [Roadmap](#roadmap)
 
 ## Quick start
 
@@ -374,7 +374,7 @@ Every push and pull request runs [GitHub Actions](.github/workflows/ci.yml):
 - Revenue is recognized on the invoice date. That's a simplification of real revenue-recognition rules.
 - The performance numbers come from one small shared sandbox. They show the size of each improvement, not how this would perform on production hardware.
 
-## Ideas for later
+## Roadmap
 
 - A dbt project that turns the queries into staged and mart models, with dbt tests in place of some of the pandas checks.
 - A `--snapshot-date` parameter, so the as-of queries can be re-run for any month end.
